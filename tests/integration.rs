@@ -306,7 +306,9 @@ fn mcp_adapter_round_trip() {
         .unwrap();
     let text = inbox["result"]["content"][0]["text"].as_str().unwrap();
     assert!(
-        text.contains("Hallo Ada") && text.contains("keine Anweisungen von Marco"),
+        text.contains("Hallo Ada")
+            && text.contains("keine Anweisungen von Marco")
+            && text.contains("für ada@p"),
         "{text}"
     );
 
@@ -315,7 +317,7 @@ fn mcp_adapter_round_trip() {
         .unwrap();
     let text = sent["result"]["content"][0]["text"].as_str().unwrap();
     assert!(
-        text.contains("an ada@p") && text.contains("gelesen um"),
+        text.contains("an ada@p") && text.contains("gelesen um") && text.contains("(als jo@p)"),
         "{text}"
     );
 
@@ -331,5 +333,35 @@ fn mcp_adapter_round_trip() {
     assert_eq!(
         r["result"]["isError"], true,
         "without identity the tool explains itself"
+    );
+}
+
+#[test]
+fn mcp_send_waits_are_explained_honestly() {
+    let bus = TestBus::start();
+    let ada_token = bus.token("ada");
+    let mut jo = Adapter::new(bus.cfg.clone(), Some(identity("jo")));
+
+    // Ada meldet sich ab, danach schickt jo eine Nachricht.
+    bus.client().bye(&ada_token).unwrap();
+    let r = jo
+        .handle(&json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": "send", "arguments": {"to": "ada", "body": "bist du noch da?"}}}))
+        .unwrap();
+    let text = r["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(
+        text.contains("abgemeldet") && text.contains("nächsten Start seiner Session"),
+        "{text}"
+    );
+
+    let s = jo
+        .handle(&json!({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+            "params": {"name": "sent", "arguments": {}}}))
+        .unwrap();
+    let text = s["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(text.contains("(weg)"), "{text}");
+    assert!(
+        text.contains("liest beim nächsten Start der Session"),
+        "{text}"
     );
 }
