@@ -11,12 +11,20 @@ use crate::config::Config;
 use crate::model::RegisterRequest;
 use crate::util;
 
+use std::fmt;
+
 #[derive(Clone, Debug)]
 pub struct Identity {
     pub name: String,
     pub project: String,
     pub role: Option<String>,
     pub tool: Option<String>,
+}
+
+impl fmt::Display for Identity {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}@{}", self.name, self.project)
+    }
 }
 
 pub const NOT_CONFIGURED: &str = "agent-bus ist für diese Session nicht eingerichtet: \
